@@ -1,0 +1,488 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiabetesAI — Predictive Health Assessment</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --accent:      #2bbb8f;
+            --accent-dim:  #1d8c6a;
+            --accent-deep: #0e5c45;
+            --bg-base:     #08100d;
+        }
+
+        html, body { height: 100%; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-base);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* ── BACKGROUND STACK ── */
+        .bg-photo {
+            position: fixed; inset: 0; z-index: 0;
+            background-image:
+                linear-gradient(155deg, rgba(6,22,15,0.88) 0%, rgba(4,12,9,0.94) 55%, rgba(2,8,6,0.97) 100%),
+                url("https://images.openai.com/static-rsc-4/VTb-U_-Y8GMbrQxI1-yGIdUBmfBQ_ZDFaqVfztLEwNfLo3Aj9ntKnFYH7HawFDOIR3846hqDzoamlfy5pzH49CAXS00dIf4RoHUNvmK5nz_8YDqzuCoHwX6dLCaIXIR89kpppnNcwnrePl8nzPGIojAKiyFFOXxVv7AQ5qz-8jMFQl2Qed6T6079BDaS1M9j?purpose=fullsize");
+            background-size: cover;
+            background-position: center 30%;
+            background-repeat: no-repeat;
+        }
+
+        /* Fine dot-matrix over everything */
+        .bg-dots {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        /* Radial teal glow */
+        .bg-glow {
+            position: fixed; z-index: 1; pointer-events: none;
+            top: -160px; left: 55%; transform: translateX(-50%);
+            width: 820px; height: 560px;
+            background: radial-gradient(ellipse, rgba(43,187,143,0.16) 0%, transparent 68%);
+        }
+
+        /* Decorative SVG scene pinned right */
+        .bg-scene {
+            position: fixed; right: -60px; bottom: 0; z-index: 1;
+            width: 560px; height: 560px; opacity: 0.09; pointer-events: none;
+        }
+
+        /* ── HEADER ── */
+        header {
+            position: relative; z-index: 20;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 44px;
+            border-bottom: 1px solid rgba(255,255,255,0.065);
+            backdrop-filter: blur(4px);
+        }
+
+        /* ── FULL LOGO MARK ── */
+        .logo { display: flex; align-items: center; gap: 13px; text-decoration: none; }
+
+        .logo-mark {
+            width: 42px; height: 42px; flex-shrink: 0;
+        }
+
+        .logo-wordmark {
+            display: flex; flex-direction: column; line-height: 1;
+        }
+
+        .logo-top {
+            font-size: 18px; font-weight: 600; letter-spacing: -0.4px;
+            color: #fff;
+        }
+
+        .logo-top span { color: var(--accent); }
+
+        .logo-bottom {
+            font-size: 9px; font-weight: 400; letter-spacing: 2.2px;
+            text-transform: uppercase; color: rgba(255,255,255,0.32);
+            margin-top: 2px;
+        }
+
+        .header-pills { display: flex; gap: 8px; }
+
+        .pill {
+            font-size: 10px; font-weight: 500; letter-spacing: 0.8px;
+            text-transform: uppercase; color: rgba(255,255,255,0.38);
+            padding: 5px 13px; border-radius: 40px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .pill.live {
+            color: var(--accent);
+            border-color: rgba(43,187,143,0.3);
+            background: rgba(43,187,143,0.07);
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        .pill.live::before {
+            content: '';
+            width: 5px; height: 5px; border-radius: 50%;
+            background: var(--accent);
+            animation: blink 1.8s ease-in-out infinite;
+        }
+
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        /* ── MAIN ── */
+        main {
+            position: relative; z-index: 20;
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            padding: 48px 24px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 430px;
+            gap: 72px;
+            max-width: 1080px; width: 100%;
+            align-items: center;
+        }
+
+        /* ── LEFT ── */
+        .left-col { display: flex; flex-direction: column; gap: 30px; }
+
+        .eyebrow { display: flex; align-items: center; gap: 10px; }
+        .eyebrow-line { width: 28px; height: 1.5px; background: var(--accent); border-radius: 2px; }
+        .eyebrow-text {
+            font-size: 11px; font-weight: 500; letter-spacing: 2px;
+            text-transform: uppercase; color: var(--accent);
+        }
+
+        .headline {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(38px, 4.2vw, 54px);
+            font-weight: 500; color: #fff; line-height: 1.13; letter-spacing: -0.6px;
+        }
+        .headline em { font-style: italic; color: var(--accent); }
+
+        .subtext {
+            font-size: 15.5px; color: rgba(255,255,255,0.48);
+            line-height: 1.75; max-width: 430px;
+        }
+
+        .stat-row { display: flex; gap: 36px; padding-top: 4px; }
+        .stat-item { display: flex; flex-direction: column; gap: 5px; }
+        .stat-num {
+            font-size: 28px; font-weight: 600; color: #fff; letter-spacing: -1.2px;
+        }
+        .stat-label {
+            font-size: 10px; color: rgba(255,255,255,0.35);
+            letter-spacing: 0.8px; text-transform: uppercase;
+        }
+        .stat-sep { width: 1px; background: rgba(255,255,255,0.1); align-self: stretch; }
+
+        /* ── CARD ── */
+        .card {
+            background: rgba(255,255,255,0.048);
+            backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255,255,255,0.11);
+            border-radius: 26px; padding: 42px 38px;
+            display: flex; flex-direction: column; gap: 26px;
+            animation: rise 0.7s cubic-bezier(0.22,1,0.36,1) both;
+        }
+
+        @keyframes rise { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+
+        /* card logo repeat (small) */
+        .card-logo { display: flex; align-items: center; gap: 10px; }
+        .card-logo-mark { width: 32px; height: 32px; }
+        .card-logo-name { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.7); letter-spacing: -0.2px; }
+        .card-logo-name span { color: var(--accent); }
+
+        .card-divider { height: 1px; background: rgba(255,255,255,0.07); }
+
+        .card-heading { font-size: 19px; font-weight: 600; color: #fff; letter-spacing: -0.3px; }
+        .card-sub { font-size: 13px; color: rgba(255,255,255,0.4); line-height: 1.55; margin-top: 5px; }
+
+        .features { display: flex; flex-direction: column; gap: 15px; }
+
+        .feat {
+            display: flex; align-items: flex-start; gap: 13px;
+            padding: 14px 15px; border-radius: 13px;
+            border: 1px solid rgba(255,255,255,0.06);
+            background: rgba(255,255,255,0.025);
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .feat:hover {
+            border-color: rgba(43,187,143,0.22);
+            background: rgba(43,187,143,0.05);
+        }
+
+        .feat-icon {
+            width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+            background: rgba(43,187,143,0.13);
+            border: 1px solid rgba(43,187,143,0.22);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .feat-icon svg {
+            width: 16px; height: 16px; fill: none;
+            stroke: var(--accent); stroke-width: 1.8;
+            stroke-linecap: round; stroke-linejoin: round;
+        }
+
+        .feat-title { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.82); }
+        .feat-desc  { font-size: 11.5px; color: rgba(255,255,255,0.35); line-height: 1.45; margin-top: 2px; }
+
+        /* CTA */
+        .cta-wrap { display: flex; flex-direction: column; gap: 11px; }
+
+        .btn {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            background: var(--accent); color: #fff;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px; font-weight: 600; letter-spacing: -0.2px;
+            padding: 15px 28px; border: none; border-radius: 13px;
+            cursor: pointer; width: 100%; text-decoration: none;
+            box-shadow: 0 6px 28px rgba(43,187,143,0.38);
+            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+        }
+        .btn:hover { background: #33d4a2; transform: translateY(-2px); box-shadow: 0 10px 36px rgba(43,187,143,0.48); }
+        .btn:active { transform: translateY(0); }
+
+        .btn-arrow {
+            width: 17px; height: 17px; fill: none;
+            stroke: rgba(255,255,255,0.85); stroke-width: 2.4;
+            stroke-linecap: round; stroke-linejoin: round;
+            transition: transform 0.2s;
+        }
+        .btn:hover .btn-arrow { transform: translateX(3px); }
+
+        .note {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            font-size: 11px; color: rgba(255,255,255,0.25); text-align: center; line-height: 1.4;
+        }
+        .note svg { width: 12px; height: 12px; fill: none; stroke: rgba(255,255,255,0.28); stroke-width: 2; stroke-linecap: round; flex-shrink: 0; }
+
+        /* ── FOOTER ── */
+        footer {
+            position: relative; z-index: 20;
+            text-align: center; padding: 18px 40px;
+            border-top: 1px solid rgba(255,255,255,0.055);
+        }
+        .foot { font-size: 10.5px; color: rgba(255,255,255,0.18); letter-spacing: 0.3px; }
+        .foot a { color: rgba(255,255,255,0.3); text-decoration: none; }
+        .foot a:hover { color: rgba(255,255,255,0.55); }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 900px) {
+            .content-grid { grid-template-columns: 1fr; gap: 36px; }
+            .left-col { align-items: center; text-align: center; }
+            .stat-row { justify-content: center; }
+            .subtext { max-width: 100%; }
+            .bg-scene { display: none; }
+            header { padding: 16px 20px; }
+        }
+        @media (max-width: 480px) {
+            .card { padding: 28px 20px; }
+            .header-pills .pill:not(.live) { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Background layers -->
+<div class="bg-photo"></div>
+<div class="bg-dots"></div>
+<div class="bg-glow"></div>
+
+<!-- Decorative SVG scene (faint, pinned bottom-right) -->
+<svg class="bg-scene" viewBox="0 0 560 560" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <!-- Large hexagonal grid -->
+    <g stroke="#2bbb8f" stroke-width="1">
+        <polygon points="140,40 200,74 200,140 140,174 80,140 80,74" opacity="0.5"/>
+        <polygon points="260,40 320,74 320,140 260,174 200,140 200,74" opacity="0.4"/>
+        <polygon points="380,40 440,74 440,140 380,174 320,140 320,74" opacity="0.3"/>
+        <polygon points="80,174 140,208 140,274 80,308 20,274 20,208" opacity="0.3"/>
+        <polygon points="200,174 260,208 260,274 200,308 140,274 140,208" opacity="0.5"/>
+        <polygon points="320,174 380,208 380,274 320,308 260,274 260,208" opacity="0.4"/>
+        <polygon points="440,174 500,208 500,274 440,308 380,274 380,208" opacity="0.3"/>
+        <polygon points="140,308 200,342 200,408 140,442 80,408 80,342" opacity="0.4"/>
+        <polygon points="260,308 320,342 320,408 260,442 200,408 200,342" opacity="0.5"/>
+        <polygon points="380,308 440,342 440,408 380,442 320,408 320,342" opacity="0.3"/>
+        <polygon points="200,442 260,476 260,542 200,576 140,542 140,476" opacity="0.3"/>
+        <polygon points="320,442 380,476 380,542 320,576 260,542 260,476" opacity="0.4"/>
+    </g>
+    <!-- DNA helix suggestion -->
+    <g stroke="#2bbb8f" stroke-width="1.5" stroke-linecap="round" opacity="0.6">
+        <path d="M480 80 Q510 120 480 160 Q450 200 480 240 Q510 280 480 320 Q450 360 480 400"/>
+        <path d="M520 80 Q490 120 520 160 Q550 200 520 240 Q490 280 520 320 Q550 360 520 400"/>
+        <line x1="480" y1="100" x2="520" y2="100"/>
+        <line x1="480" y1="140" x2="520" y2="140"/>
+        <line x1="480" y1="180" x2="520" y2="180"/>
+        <line x1="480" y1="220" x2="520" y2="220"/>
+        <line x1="480" y1="260" x2="520" y2="260"/>
+        <line x1="480" y1="300" x2="520" y2="300"/>
+        <line x1="480" y1="340" x2="520" y2="340"/>
+        <line x1="480" y1="380" x2="520" y2="380"/>
+    </g>
+    <!-- Glucose molecule ring -->
+    <g transform="translate(80,360)" stroke="#2bbb8f" stroke-width="1.2" opacity="0.55">
+        <polygon points="40,0 80,20 80,60 40,80 0,60 0,20"/>
+        <circle cx="40" cy="40" r="16"/>
+        <line x1="40" y1="0" x2="40" y2="24"/>
+        <line x1="80" y1="20" x2="56" y2="29"/>
+        <line x1="80" y1="60" x2="56" y2="51"/>
+        <line x1="40" y1="80" x2="40" y2="56"/>
+        <line x1="0" y1="60" x2="24" y2="51"/>
+        <line x1="0" y1="20" x2="24" y2="29"/>
+    </g>
+    <!-- ECG pulse line -->
+    <g stroke="#2bbb8f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5">
+        <path d="M20 480 L80 480 L100 440 L120 520 L140 460 L160 480 L240 480 L260 450 L280 510 L300 470 L320 480 L420 480"/>
+    </g>
+</svg>
+
+<!-- ── HEADER ── -->
+<header>
+    <a href="/" class="logo" aria-label="DiabetesAI home">
+
+        <!-- LOGO MARK: circle + cross + glucose ring -->
+        <svg class="logo-mark" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Outer ring -->
+            <circle cx="21" cy="21" r="19.5" stroke="#2bbb8f" stroke-width="1.4" opacity="0.5"/>
+            <!-- Inner filled disc -->
+            <circle cx="21" cy="21" r="16" fill="#0e5c45"/>
+            <!-- Medical cross -->
+            <rect x="17.5" y="11" width="7" height="20" rx="2.5" fill="#2bbb8f"/>
+            <rect x="11" y="17.5" width="20" height="7" rx="2.5" fill="#2bbb8f"/>
+            <!-- Glucose hexagon overlay (small, top-right) -->
+            <polygon points="33,7 38,10 38,15 33,18 28,15 28,10" fill="none" stroke="#2bbb8f" stroke-width="1.2" opacity="0.7"/>
+            <!-- Molecule centre dot -->
+            <circle cx="33" cy="12.5" r="1.5" fill="#2bbb8f" opacity="0.8"/>
+            <!-- ECG tick through cross -->
+            <path d="M11 21 L14 21 L15.5 18 L17.5 24.5 L19 21 L23 21" stroke="#08100d" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        <div class="logo-wordmark">
+            <span class="logo-top">Diabetes<span>AI</span></span>
+            <span class="logo-bottom">Health Intelligence</span>
+        </div>
+    </a>
+
+    <div class="header-pills">
+        <span class="pill live">Live System</span>
+        <span class="pill">ML Powered</span>
+        <span class="pill">Clinical Grade</span>
+    </div>
+</header>
+
+<!-- ── MAIN ── -->
+<main>
+    <div class="content-grid">
+
+        <!-- LEFT -->
+        <div class="left-col">
+            <div class="eyebrow">
+                <div class="eyebrow-line"></div>
+                <span class="eyebrow-text">Predictive Analytics Platform</span>
+            </div>
+
+            <h1 class="headline">
+                Early detection<br>
+                starts with<br>
+                <em>smarter data</em>
+            </h1>
+
+            <p class="subtext">
+                Our machine learning model analyses key metabolic and biometric indicators to surface your personalised diabetes risk profile — in under 60 seconds.
+            </p>
+
+            <div class="stat-row">
+                <div class="stat-item">
+                    <span class="stat-num">94%</span>
+                    <span class="stat-label">Model accuracy</span>
+                </div>
+                <div class="stat-sep"></div>
+                <div class="stat-item">
+                    <span class="stat-num">8</span>
+                    <span class="stat-label">Health markers</span>
+                </div>
+                <div class="stat-sep"></div>
+                <div class="stat-item">
+                    <span class="stat-num">&lt;60s</span>
+                    <span class="stat-label">Assessment time</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT CARD -->
+        <div class="card">
+
+            <!-- Mini logo inside card -->
+            <div class="card-logo">
+                <svg class="card-logo-mark" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="21" cy="21" r="19.5" stroke="#2bbb8f" stroke-width="1.4" opacity="0.45"/>
+                    <circle cx="21" cy="21" r="16" fill="#0e5c45"/>
+                    <rect x="17.5" y="11" width="7" height="20" rx="2.5" fill="#2bbb8f"/>
+                    <rect x="11" y="17.5" width="20" height="7" rx="2.5" fill="#2bbb8f"/>
+                    <path d="M11 21 L14 21 L15.5 18 L17.5 24.5 L19 21 L23 21" stroke="#08100d" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="card-logo-name">Diabetes<span>AI</span></span>
+            </div>
+
+            <div class="card-divider"></div>
+
+            <div>
+                <p class="card-heading">Begin your health assessment</p>
+                <p class="card-sub">Provide a few key metrics to receive your personalised risk report instantly.</p>
+            </div>
+
+            <div class="features">
+                <div class="feat">
+                    <div class="feat-icon">
+                        <svg viewBox="0 0 24 24"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+                    </div>
+                    <div>
+                        <p class="feat-title">Instant risk stratification</p>
+                        <p class="feat-desc">Low, borderline, or high-risk classification in real time</p>
+                    </div>
+                </div>
+
+                <div class="feat">
+                    <div class="feat-icon">
+                        <svg viewBox="0 0 24 24"><path d="M9 11l3 3 5-6M4 6h16v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6z"/><path d="M8 6V4a2 2 0 0 1 4 0v2"/></svg>
+                    </div>
+                    <div>
+                        <p class="feat-title">Detailed factor breakdown</p>
+                        <p class="feat-desc">Understand which indicators are driving your result</p>
+                    </div>
+                </div>
+
+                <div class="feat">
+                    <div class="feat-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </div>
+                    <div>
+                        <p class="feat-title">Secure &amp; confidential</p>
+                        <p class="feat-desc">No personal data is stored after your session ends</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-divider"></div>
+
+            <div class="cta-wrap">
+                <form action="/predict/" method="get">
+                    <button type="submit" class="btn">
+                        Start Assessment
+                        <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    </button>
+                </form>
+                <p class="note">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+                    For informational purposes only — not a substitute for professional medical advice.
+                </p>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<!-- ── FOOTER ── -->
+<footer>
+    <p class="foot">
+        &copy; 2025 DiabetesAI &nbsp;·&nbsp;
+        <a href="#">Privacy Policy</a> &nbsp;·&nbsp;
+        <a href="#">Terms of Use</a> &nbsp;·&nbsp;
+        <a href="#">Contact</a>
+    </p>
+</footer>
+
+</body>
+</html>
